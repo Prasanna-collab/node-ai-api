@@ -1,23 +1,42 @@
 const express = require("express");
+require("dotenv").config();
+const swaggerUi = require("swagger-ui-express");
+const swaggerJsDoc = require("swagger-jsdoc");
 const sequelize = require("./src/config/db");
-const { createUser } = require("./src/controllers/User");
-
+const userRoutes = require("./src/routes/userRoute");
 const app = express();
 const port = 3000;
 
+// Swagger setup
+const swaggerOptions = {
+  definition: {
+    openapi: "3.0.0",
+    info: {
+      title: "AI Learning API",
+      version: "1.0.0",
+      description: "A simple AI learning API",
+    },
+    servers: [
+      {
+        url: "http://localhost:3000",
+      },
+    ],
+  },
+  apis: ["./src/routes/userRoute.js"], // Path to the API docs
+};
+const swaggerDocs = swaggerJsDoc(swaggerOptions);
+app.use("/api-docs", swaggerUi.serve, swaggerUi.setup(swaggerDocs));
+
+// express.json() middleware to parse JSON bodies
 app.use(express.json());
 
-app.get("/", (req, res) => {
-  res.send("Hello World!");
-});
-
-app.post("/createUsers", createUser);
+// Routes
+app.use("/user", userRoutes);
 
 sequelize
   .authenticate()
   .then(() => {
     console.log("Connection has been established successfully.");
-
     return sequelize.sync({ force: false });
   })
   .then(() => {
